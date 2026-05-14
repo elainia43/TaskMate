@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val notificationsEnabled: Boolean = true,
+    val sampleMessage: String? = null,
 )
 
 class SettingsViewModel(
@@ -33,6 +34,14 @@ class SettingsViewModel(
     fun clearAllTasks() {
         viewModelScope.launch {
             repository.deleteAll()
+            _uiState.value = _uiState.value.copy(sampleMessage = "任务已清空")
+        }
+    }
+
+    fun createSampleTasks() {
+        viewModelScope.launch {
+            repository.createSampleTasks()
+            _uiState.value = _uiState.value.copy(sampleMessage = "已生成 4 条示例任务")
         }
     }
 

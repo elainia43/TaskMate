@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.School
@@ -33,11 +34,19 @@ fun TaskCard(
     onFinishedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isOverdue = !task.isFinished && task.deadlineAtMillis < System.currentTimeMillis()
+
     Card(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isOverdue) {
+                MaterialTheme.colorScheme.tertiaryContainer
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Row(
@@ -80,6 +89,11 @@ fun TaskCard(
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = formatTaskDateTime(task.deadlineAtMillis),
+                        color = if (isOverdue) {
+                            MaterialTheme.colorScheme.tertiary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Spacer(Modifier.width(10.dp))
@@ -88,6 +102,22 @@ fun TaskCard(
                         color = priorityColor(TaskPriority.fromValue(task.priority)),
                         style = MaterialTheme.typography.labelLarge,
                     )
+                }
+                if (isOverdue) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Outlined.WarningAmber,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "已逾期",
+                            color = MaterialTheme.colorScheme.tertiary,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
         }

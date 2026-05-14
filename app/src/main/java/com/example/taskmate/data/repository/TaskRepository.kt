@@ -2,8 +2,13 @@ package com.example.taskmate.data.repository
 
 import com.example.taskmate.data.local.TaskDao
 import com.example.taskmate.data.local.TaskEntity
+import com.example.taskmate.model.TaskPriority
 import com.example.taskmate.reminder.NotificationSettings
 import com.example.taskmate.reminder.ReminderScheduler
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 
 class TaskRepository(
@@ -59,6 +64,45 @@ class TaskRepository(
         tasks.forEach { reminderScheduler.cancel(it.id) }
     }
 
+    suspend fun createSampleTasks() {
+        val now = System.currentTimeMillis()
+        val samples = listOf(
+            sampleTask(
+                title = "数据库实验报告",
+                courseName = "数据库原理",
+                deadline = LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(23, 0)),
+                priority = TaskPriority.HIGH,
+                note = "整理实验截图，补充 SQL 查询结果和总结。",
+            ),
+            sampleTask(
+                title = "移动应用课程作业",
+                courseName = "Android 开发",
+                deadline = LocalDateTime.of(LocalDate.now().plusDays(3), LocalTime.of(18, 0)),
+                priority = TaskPriority.MEDIUM,
+                note = "完成 TaskMate 功能测试并准备演示。",
+            ),
+            sampleTask(
+                title = "高等数学章节练习",
+                courseName = "高等数学",
+                deadline = LocalDateTime.of(LocalDate.now().plusDays(5), LocalTime.of(20, 0)),
+                priority = TaskPriority.LOW,
+                note = "复习导数应用和积分计算。",
+            ),
+            sampleTask(
+                title = "英语展示 PPT",
+                courseName = "大学英语",
+                deadline = LocalDateTime.of(LocalDate.now().minusDays(1), LocalTime.of(12, 0)),
+                priority = TaskPriority.HIGH,
+                note = "这是一条逾期演示任务，用于测试红色高亮。",
+            ),
+        )
+
+        samples.forEach { task ->
+            val savedId = dao.insert(task.copy(createdAtMillis = now, updatedAtMillis = now))
+            dao.getTaskById(savedId)?.let(::scheduleOrCancel)
+        }
+    }
+
     suspend fun rescheduleAllPendingReminders() {
         if (!notificationSettings.notificationsEnabled) return
         dao.getPendingReminderTasks(System.currentTimeMillis()).forEach { task ->
@@ -90,5 +134,29 @@ class TaskRepository(
         } else {
             reminderScheduler.cancel(task.id)
         }
+    }
+
+    private fun sampleTask(
+        title: String,
+        courseName: String,
+        deadline: LocalDateTime,
+        priority: TaskPriority,
+        note: String,
+    ): TaskEntity {
+        val deadlineMillis = deadline.toMillis()
+        val remindMillis = deadline.minusHours(2).toMillis()
+        return TaskEntity(
+            title = title,
+            courseName = courseName,
+            deadlineAtMillis = deadlineMillis,
+            priority = priority.value,
+            note = note,
+            reminderEnabled = remindMillis > System.currentTimeMillis(),
+            remindAtMillis = remindMillis.takeIf { it > System.currentTimeMillis() },
+        )
+    }
+
+    private fun LocalDateTime.toMillis(): Long {
+        return atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     }
 }

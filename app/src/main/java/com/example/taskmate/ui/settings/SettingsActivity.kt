@@ -56,6 +56,7 @@ class SettingsActivity : ComponentActivity() {
                     onBack = ::finish,
                     onNotificationsEnabledChange = viewModel::setNotificationsEnabled,
                     onClearAllTasks = viewModel::clearAllTasks,
+                    onCreateSampleTasks = viewModel::createSampleTasks,
                 )
             }
         }
@@ -69,6 +70,7 @@ private fun SettingsScreen(
     onBack: () -> Unit,
     onNotificationsEnabledChange: (Boolean) -> Unit,
     onClearAllTasks: () -> Unit,
+    onCreateSampleTasks: () -> Unit,
 ) {
     var showClearDialog by remember { mutableStateOf(false) }
 
@@ -114,10 +116,25 @@ private fun SettingsScreen(
             }
 
             OutlinedButton(
+                onClick = onCreateSampleTasks,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("生成示例任务")
+            }
+
+            OutlinedButton(
                 onClick = { showClearDialog = true },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("清空所有任务")
+            }
+
+            if (uiState.sampleMessage != null) {
+                Text(
+                    text = uiState.sampleMessage,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

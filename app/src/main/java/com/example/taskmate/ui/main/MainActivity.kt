@@ -27,6 +27,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -34,6 +36,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -129,12 +132,23 @@ private fun MainScreen(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedCourse by remember { mutableStateOf("全部") }
+    var searchQuery by remember { mutableStateOf("") }
     val tabs = listOf("今日任务", "全部任务")
     val baseTasks = if (selectedTab == 0) uiState.todayTasks else uiState.allTasks
-    val tasks = if (selectedCourse == "全部") {
+    val courseFilteredTasks = if (selectedCourse == "全部") {
         baseTasks
     } else {
         baseTasks.filter { it.courseName == selectedCourse }
+    }
+    val normalizedQuery = searchQuery.trim()
+    val tasks = if (normalizedQuery.isBlank()) {
+        courseFilteredTasks
+    } else {
+        courseFilteredTasks.filter { task ->
+            task.title.contains(normalizedQuery, ignoreCase = true) ||
+                task.courseName.contains(normalizedQuery, ignoreCase = true) ||
+                task.note.contains(normalizedQuery, ignoreCase = true)
+        }
     }
 
     Scaffold(
@@ -190,6 +204,26 @@ private fun MainScreen(
                 }
             }
 
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                leadingIcon = {
+                    Icon(Icons.Outlined.Search, contentDescription = null)
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotBlank()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "清空搜索")
+                        }
+                    }
+                },
+                singleLine = true,
+                label = { Text("搜索任务、课程或备注") },
+            )
+
             if (uiState.courseNames.isNotEmpty()) {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -215,7 +249,17 @@ private fun MainScreen(
 
             TaskList(
                 tasks = tasks,
-                emptyText = if (selectedTab == 0) "今天没有待办任务" else "还没有学习任务",
+                emptyText = when {
+                    normalizedQuery.isNotBlank() -> "没有匹配的任务"
+                    selectedCourse != "全部" -> "当前课程没有任务"
+                    selectedTab == 0 -> "今天没有待办任务"
+                    else -> "还没有学习任务"
+                },
+                emptyDescription = if (normalizedQuery.isNotBlank()) {
+                    "换一个关键词，或清空搜索条件后再查看。"
+                } else {
+                    "点击右下角按钮添加课程作业、实验、考试或报告。"
+                },
                 onOpenTask = onOpenTask,
                 onFinishedChange = onFinishedChange,
             )
@@ -227,6 +271,7 @@ private fun MainScreen(
 private fun TaskList(
     tasks: List<TaskEntity>,
     emptyText: String,
+    emptyDescription: String,
     onOpenTask: (Long) -> Unit,
     onFinishedChange: (Long, Boolean) -> Unit,
 ) {
@@ -243,7 +288,7 @@ private fun TaskList(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "点击右下角按钮添加课程作业、实验、考试或报告。",
+                text = emptyDescription,
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
